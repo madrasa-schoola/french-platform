@@ -1,0 +1,45 @@
+{
+  "name": "منصة الفرنساوي",
+  "short_name": "الفرنساوي",
+  "description": "منصة تعلم اللغة الفرنسية — مسارات للأطفال والمراهقين والكبار ومنهج الكليبادو.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7fb",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "https://xwpsvnywywniivgjggnu.supabase.co/storage/v1/object/public/french-public/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://xwpsvnywywniivgjggnu.supabase.co/storage/v1/object/public/french-public/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://xwpsvnywywniivgjggnu.supabase.co/storage/v1/object/public/french-public/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

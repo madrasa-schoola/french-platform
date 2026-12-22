@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>القسم</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+  <div class="container page-head">
+    <div class="crumbs"><a href="index.html">الرئيسية</a> <span>/</span> <span id="crumb">القسم</span></div>
+    <h1 id="title">…</h1>
+    <p class="lead" id="sub"></p>
+  </div>
+  <div class="container" style="padding-bottom:60px">
+    <div class="grid units" id="units"></div>
+  </div>
+</main>
+<footer id="ftr"></footer>
+
+<script type="module">
+import * as api from './assets/api.js';
+import { $, esc, boot, param, unitHref, loadMyProgress, pct, reveal } from './assets/app.js';
+
+const id = param('id');
+await boot({ active: '' });
+
+if (!id) { $('#title').textContent = 'القسم غير موجود'; }
+else {
+  let s;
+  try { s = await api.getSection(id); } catch (e) { s = null; }
+  if (!s) {
+    $('#title').textContent = 'القسم غير موجود';
+  } else {
+    document.title = s.title;
+    $('#crumb').textContent = s.title;
+    $('#title').textContent = s.title;
+    $('#sub').textContent = s.subtitle || '';
+
+    const [units, progress] = await Promise.all([
+      api.listUnits(s.id).catch(() => []),
+      loadMyProgress()
+    ]);
+    const published = units.filter((u) => u.published !== false);
+
+    if (!published.length) {
+      $('#units').innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="big">📂</div>
+        <p>لسه مفيش مستويات في القسم ده.<br><span class="small">تقدر تضيفها من لوحة التحكم.</span></p></div>`;
+    } else {
+      const counts = await Promise.all(published.map((u) => api.listLessons(u.id).catch(() => [])));
+      $('#units').innerHTML = published.map((u, i) => {
+        const lessons = counts[i].filter((l) => l.published !== false);
+        const done = lessons.filter((l) => progress[l.id] && progress[l.id].completed).length;
+        const p = pct(done, lessons.length);
+        return `<article class="card link reveal" data-id="${esc(u.id)}">
+          <div class="row between"><div class="ico">${i + 1}</div>${p === 100 ? '<span class="chip ok">مكتمل ✓</span>' : p > 0 ? `<span class="chip warn">${p}%</span>` : ''}</div>
+          <h3>${esc(u.title)}</h3>
+          <div class="desc">${esc(u.subtitle || '')}</div>
+          <div class="meta"><span class="chip">${lessons.length} درس</span>${done ? `<span class="chip blue">خلصت ${done}</span>` : ''}</div>
+          <div class="bar"><i style="width:${p}%"></i></div>
+          <div class="go">افتح المستوى <span>←</span></div>
+        </article>`;
+      }).join('');
+      document.querySelectorAll('.card.link').forEach((c) => c.addEventListener('click', () => { location.href = unitHref(c.dataset.id); }));
+      reveal();
+    }
+  }
+}
+</script>
+</body>
+</html>

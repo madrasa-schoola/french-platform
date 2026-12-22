@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>منصة الفرنساوي</title>
+<meta name="description" content="منصة تعلم اللغة الفرنسية — مسارات للأطفال والمراهقين والكبار، ومنهج الكليبادو للمرحلة الثانوية.">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header id="hdr"></header>
+
+<main>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-text stagger">
+        <span class="pill">✨ تعلّم الفرنساوي بطريقة مرتبة</span>
+        <h1 id="siteTitle">منصة <span class="grad">الفرنساوي</span></h1>
+        <p class="lead" id="slogan">اتعلم فرنساوي خطوة بخطوة</p>
+        <div class="hero-cta">
+          <a class="btn" href="#tracks">ابدأ التعلّم <span>←</span></a>
+          <a class="btn ghost" href="account.html">حسابي</a>
+          <button class="btn soft install-btn" type="button">📲 نزّل التطبيق</button>
+        </div>
+        <div class="hero-stats" id="stats"></div>
+      </div>
+      <div class="hero-media">
+        <div class="cover-frame" id="coverFrame">
+          <div class="cover-empty"><div><div class="mono">FR</div><p>صورتك هنا — ترفعها من لوحة التحكم</p></div></div>
+        </div>
+        <div class="float-card a"><span class="ico">🎯</span> شرح ← تمارين ← امتحان</div>
+        <div class="float-card b"><span class="ico">📈</span> تقدّمك محفوظ</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee">
+    <div class="marquee__track" id="mq">
+      <span><b>Bonjour</b> صباح الخير</span><span><b>Merci</b> شكراً</span><span><b>Au revoir</b> إلى اللقاء</span>
+      <span><b>S'il vous plaît</b> لو سمحت</span><span><b>Comment ça va ?</b> إزيك؟</span><span><b>Bonne nuit</b> تصبح على خير</span>
+      <span><b>Bonjour</b> صباح الخير</span><span><b>Merci</b> شكراً</span><span><b>Au revoir</b> إلى اللقاء</span>
+      <span><b>S'il vous plaît</b> لو سمحت</span><span><b>Comment ça va ?</b> إزيك؟</span><span><b>Bonne nuit</b> تصبح على خير</span>
+    </div>
+  </div>
+
+  <section class="section" id="tracks">
+    <div class="container">
+      <div class="section-head reveal">
+        <div>
+          <h2>المسارات</h2>
+          <p>كل مسار فيه تلات مستويات، وكل مستوى فيه دروس.</p>
+        </div>
+      </div>
+      <div class="grid tracks stagger" id="trackGrid"></div>
+    </div>
+  </section>
+
+  <section class="section" id="clubado">
+    <div class="container">
+      <div class="band reveal">
+        <h2>منهج الكليبادو</h2>
+        <p>قسم لوحده لأولى وتانية وتالتة ثانوي — كل صف مقسّم لوحدات، وكل وحدة شرح وتمارين وامتحان.</p>
+        <div class="grid tracks stagger" id="clubGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="aboutSection" style="display:none">
+    <div class="container">
+      <div class="card reveal" style="padding:34px">
+        <h2 style="font-size:1.35rem">عن المنصة</h2>
+        <p class="muted" id="aboutText" style="white-space:pre-line;margin:0"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="card reveal" style="display:flex;gap:26px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+        <div>
+          <h3 style="font-size:1.3rem">جاهز تبدأ؟</h3>
+          <p class="muted" style="margin:0">اعمل حساب باسمك وكلمة سر، وتقدّمك هيتحفظ وتكمّل من أي جهاز.</p>
+        </div>
+        <a class="btn accent" href="account.html">اعمل حساب دلوقتي</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer id="ftr"></footer>
+
+<script type="module">
+import * as api from './assets/api.js';
+import { $, esc, boot, setupInstall, reveal, sectionHref, lessonHref, countUp } from './assets/app.js';
+
+const settings = await boot({ active: 'home' });
+
+// الاسم والشعار
+if (settings.site_name) {
+  const parts = settings.site_name.trim().split(' ');
+  const first = parts.shift() || '';
+  $('#siteTitle').innerHTML = `${esc(first)} <span class="grad">${esc(parts.join(' '))}</span>`;
+  document.title = settings.site_name;
+}
+if (settings.slogan) $('#slogan').textContent = settings.slogan;
+
+// نبذة عن المنصة
+if (settings.about && settings.about.trim()) {
+  const sec = document.getElementById('aboutSection');
+  const p = document.getElementById('aboutText');
+  if (sec && p) { p.textContent = settings.about.trim(); sec.style.display = 'block'; }
+}
+
+// صورة الكفر
+if (settings.cover_image) {
+  $('#coverFrame').innerHTML = `<img src="${esc(settings.cover_image)}" alt="">`;
+}
+
+// الأقسام
+let sections = [];
+try { sections = await api.listSections(); } catch (e) { console.warn(e); }
+const tracks = sections.filter((s) => s.kind === 'track' && s.published !== false);
+const clubs = sections.filter((s) => s.kind === 'curriculum' && s.published !== false);
+
+function cardHtml(s, cls = '') {
+  return `<article class="card link ${cls}" data-id="${esc(s.id)}">
+    <div class="ico">${esc(s.icon || '📚')}</div>
+    <h3>${esc(s.title)}</h3>
+    <div class="desc">${esc(s.subtitle || '')}</div>
+    <div class="meta" data-meta="${esc(s.id)}"><span class="chip">…</span></div>
+    <div class="go">ادخل المسار <span>←</span></div>
+  </article>`;
+}
+
+const trackGrid = $('#trackGrid');
+const clubGrid = $('#clubGrid');
+if (trackGrid) {
+  trackGrid.innerHTML = tracks.length ? tracks.map((s) => cardHtml(s)).join('')
+    : `<div class="empty"><div class="big">📚</div><p>مفيش مسارات لسه — تقدر تضيفها من لوحة التحكم.</p></div>`;
+}
+if (clubGrid) {
+  clubGrid.innerHTML = clubs.length ? clubs.map((s) => cardHtml(s)).join('')
+    : `<div class="empty" style="color:#c7d2fe"><div class="big">📘</div><p>لسه مفيش منهج مضاف — تضيفه من لوحة التحكم.</p></div>`;
+}
+
+document.querySelectorAll('.card.link').forEach((c) => {
+  c.addEventListener('click', () => { location.href = sectionHref(c.dataset.id); });
+  c.addEventListener('mousemove', (e) => {
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+});
+
+// عدد الوحدات لكل قسم + إحصائيات
+(async () => {
+  let totalUnits = 0, totalLessons = 0;
+  for (const s of sections) {
+    try {
+      const units = await api.listUnits(s.id);
+      totalUnits += units.length;
+      const meta = document.querySelector(`[data-meta="${s.id}"]`);
+      if (meta) meta.innerHTML = `<span class="chip">${units.length} مستوى/وحدة</span>`;
+    } catch (e) {}
+  }
+  try {
+    const lessons = await api.listAllLessons();
+    totalLessons = lessons.length;
+  } catch (e) {}
+  const stats = $('#stats');
+  if (stats) {
+    stats.innerHTML = `
+      <div class="st"><b data-n="${sections.length}">0</b><span>أقسام</span></div>
+      <div class="st"><b data-n="${totalUnits}">0</b><span>مستوى / وحدة</span></div>
+      <div class="st"><b data-n="${totalLessons}">0</b><span>درس</span></div>`;
+    stats.querySelectorAll('b[data-n]').forEach((el) => countUp(el, +el.dataset.n));
+  }
+})();
+
+reveal();
+setupInstall();
+</script>
+</body>
+</html>

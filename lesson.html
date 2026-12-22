@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدرس</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+  <div class="container page-head" style="padding-bottom:0">
+    <div class="crumbs" id="crumbs"><a href="index.html">الرئيسية</a></div>
+    <h1 id="title">…</h1>
+  </div>
+  <div class="container lesson-shell">
+    <aside class="side" id="side"></aside>
+    <section class="panel">
+      <div class="tabs" id="tabs">
+        <button data-tab="read" class="on">الشرح</button>
+        <button data-tab="drill">التمارين</button>
+        <button data-tab="exam">الامتحان</button>
+      </div>
+      <div id="pane"></div>
+    </section>
+  </div>
+</main>
+<footer id="ftr"></footer>
+
+<script type="module">
+import * as api from './assets/api.js';
+import { $, $$, esc, boot, param, toast, lessonHref, unitHref, loadMyProgress, requireStudent, signMediaIn } from './assets/app.js';
+
+function ytId(url) {
+  if (!url) return '';
+  const m = String(url).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : '';
+}
+function videoBlock(l) {
+  if (l.video_type === 'youtube' || (!l.video_type && l.video_url)) {
+    const id = ytId(l.video_url);
+    if (id) return `<div class="video-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${esc(id)}?rel=0&iv_load_policy=3&modestbranding=1&showinfo=0&controls=1&playsinline=1&fs=1" title="فيديو الدرس" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+    if (l.video_url) return `<p><a class="btn ghost sm" href="${esc(l.video_url)}" target="_blank" rel="noopener">▶ افتح الفيديو</a></p>`;
+  }
+  if (l.video_type === 'upload' && l.video_upload_url) {
+    return `<div class="video-wrap"><video controls preload="metadata" playsinline src="${esc(l.video_upload_url)}"></video></div>`;
+  }
+  return '';
+}
+
+const id = param('id');
+await boot({ active: '' });
+const st = api.store.student;
+
+const state = { lesson: null, exercises: [], exam: null, questions: [], tab: 'read', idx: 0, answered: {}, score: 0 };
+
+function paneMsg(html) { $('#pane').innerHTML = html; signMediaIn($('#pane')).catch(() => {}); }
+
+if (!id) { $('#title').textContent = 'الدرس غير موجود'; }
+else {
+  try { state.lesson = await api.getLesson(id); } catch (e) { state.lesson = null; }
+  if (!state.lesson) { $('#title').textContent = 'الدرس غير موجود'; }
+  else {
+    const lesson = state.lesson;
+    document.title = lesson.title;
+    $('#title').textContent = lesson.title;
+
+    // المسار
+    const unit = await api.getUnit(lesson.unit_id).catch(() => null);
+    const sec = unit ? await api.getSection(unit.section_id).catch(() => null) : null;
+    if (sec && unit) {
+      $('#crumbs').innerHTML = `<a href="index.html">الرئيسية</a> <span>/</span> <a href="unit.html?id=${esc(sec.id)}">${esc(sec.title)}</a> <span>/</span> <a href="unit.html?id=${esc(unit.id)}">${esc(unit.title)}</a>`;
+    }
+
+    const [lessons, exercises, exam] = await Promise.all([
+      unit ? api.listLessons(unit.id).catch(() => []) : Promise.resolve([]),
+      api.listExercises(id).catch(() => []),
+      api.getExam(id).catch(() => null)
+    ]);
+    state.exercises = exercises;
+    state.exam = exam;
+    if (exam) state.questions = await api.listExamQuestions(exam.id).catch(() => []);
+
+    $('#side').innerHTML = `<h4>دروس ${esc(unit ? unit.title : '')}</h4>` +
+      (lessons.length ? lessons.filter((l) => l.published !== false).map((l) =>
+        `<a href="${lessonHref(l.id)}" class="${l.id === id ? 'on' : ''}">${esc(l.title)}</a>`).join('')
+        : '<p class="small muted">مفيش دروس تانية</p>');
+
+    $$('#tabs button').forEach((b) => {
+      const map = { read: 'read', drill: 'drill', exam: 'exam' };
+      const tab = b.dataset.tab;
+      if (tab === 'drill') b.textContent = `التمارين${state.exercises.length ? ' (' + state.exercises.length + ')' : ''}`;
+      if (tab === 'exam') b.textContent = state.questions.length ? `الامتحان (${state.questions.length})` : 'الامتحان';
+      b.onclick = () => go(map[tab]);
+    });
+
+    renderRead();
+  }
+}
+
+function go(tab) {
+  state.tab = tab;
+  $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  if (tab === 'read') renderRead();
+  if (tab === 'drill') renderDrill();
+  if (tab === 'exam') renderExam();
+}
+
+function renderRead() {
+  const c = state.lesson.content && state.lesson.content.trim();
+  paneMsg(`
+    ${videoBlock(state.lesson)}
+    <div class="prose">${c ? state.lesson.content : '<p class="muted">الشرح لسه مش مضاف. تقدر تكتبه من لوحة التحكم.</p>'}</div>
+    <div class="row" style="margin-top:26px">
+      ${state.exercises.length ? '<button class="btn" id="toDrill">يلا نتمرن ←</button>' : ''}
+      ${state.questions.length ? '<button class="btn soft" id="toExam">ادخل الامتحان</button>' : ''}
+    </div>`);
+  const a = $('#toDrill'), b = $('#toExam');
+  if (a) a.onclick = () => go('drill');
+  if (b) b.onclick = () => go('exam');
+}
+
+// ---------- التمارين ----------
+function renderDrill() {
+  if (!state.exercises.length) {
+    paneMsg(`<div class="empty"><div class="big">✏️</div><p>لسه مفيش تمارين على الدرس ده.<br><span class="small">تضيفها من لوحة التحكم.</span></p></div>`);
+    return;
+  }
+  state.idx = Math.min(state.idx, state.exercises.length - 1);
+  const q = state.exercises[state.idx];
+  const opts = Array.isArray(q.options) ? q.options : [];
+  paneMsg(`
+    <div class="row between" style="margin-bottom:14px">
+      <span class="chip blue">تمرين ${state.idx + 1} من ${state.exercises.length}</span>
+      <span class="chip">${state.score} صح</span>
+    </div>
+    <div class="bar" style="margin-bottom:22px"><i style="width:${((state.idx) / state.exercises.length) * 100}%"></i></div>
+    <div class="q-card">
+      <div class="qtext">${esc(q.question)}</div>
+      ${q.image_url ? `<img class="q-img" src="${esc(q.image_url)}" alt="صورة السؤال">` : ''}
+      ${q.type === 'short'
+        ? `<input class="input" id="shortIn" placeholder="اكتب إجابتك هنا" autocomplete="off">`
+        : `<div class="opts" id="opts">${opts.map((o, i) => `<div class="opt" data-v="${esc(o)}"><span class="mark">${i + 1}</span><span>${esc(o)}</span></div>`).join('')}</div>`}
+      ${q.hint ? `<p class="small muted" style="margin-top:12px">💡 ${esc(q.hint)}</p>` : ''}
+      <div id="fb"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="check">تحقق</button>
+      <button class="btn ghost" id="next" style="display:none">${state.idx + 1 < state.exercises.length ? 'التمرين اللي بعده ←' : 'خلصت التمارين ✓'}</button>
+    </div>`);
+
+  let picked = null;
+  $$('#opts .opt').forEach((o) => o.onclick = () => {
+    $$('#opts .opt').forEach((x) => x.classList.remove('sel'));
+    o.classList.add('sel');
+    picked = o.dataset.v;
+  });
+
+  $('#check').onclick = async () => {
+    const given = q.type === 'short' ? ($('#shortIn').value || '') : picked;
+    if (given === null || given === '') { toast('اختار إجابة الأول'); return; }
+    $('#check').disabled = true;
+    try {
+      const r = await api.checkExercise(q.id, given);
+      const fb = $('#fb');
+      if (r.correct) {
+        state.score++;
+        fb.innerHTML = `<div class="feedback ok">إجابة صح ✓</div>`;
+        if (q.type !== 'short') { const el = $$('#opts .opt').find((o) => o.dataset.v === given); if (el) el.classList.add('ok'); }
+      } else {
+        fb.innerHTML = `<div class="feedback bad">الإجابة الصح: ${esc(typeof r.answer === 'string' ? r.answer : JSON.stringify(r.answer))}</div>`;
+        if (q.type !== 'short') { const el = $$('#opts .opt').find((o) => o.dataset.v === given); if (el) el.classList.add('bad'); }
+      }
+      state.answered[q.id] = r.correct;
+      $('#next').style.display = 'inline-flex';
+      $('#next').onclick = () => {
+        if (state.idx + 1 < state.exercises.length) { state.idx++; renderDrill(); }
+        else finishDrill();
+      };
+      if (st) api.saveProgress(st.token, state.lesson.id, Object.keys(state.answered).length, state.exercises.length).catch(() => {});
+    } catch (e) { toast('حصلت مشكلة، جرب تاني'); $('#check').disabled = false; }
+  };
+}
+
+function finishDrill() {
+  const total = state.exercises.length;
+  const done = Object.keys(state.answered).length;
+  paneMsg(`
+    <div class="result-hero">
+      <div class="score-ring" style="--p:${Math.round((state.score / total) * 100)}"><b>${state.score}/${total}</b></div>
+      <h3>خلصت التمارين</h3>
+      <p class="muted">${state.score === total ? 'كلها صح، تحفة! 🎉' : 'كويس، تقدر تعيدها في أي وقت.'}</p>
+      <div class="row" style="justify-content:center">
+        ${state.questions.length ? '<button class="btn" id="toExam">يلا للامتحان ←</button>' : ''}
+        <button class="btn ghost" id="again">عيد التمارين</button>
+      </div>
+    </div>`);
+  const a = $('#toExam'), b = $('#again');
+  if (a) a.onclick = () => go('exam');
+  if (b) b.onclick = () => { state.idx = 0; state.score = 0; state.answered = {}; renderDrill(); };
+}
+
+// ---------- الامتحان ----------
+function renderExam() {
+  if (!state.exam || !state.questions.length) {
+    paneMsg(`<div class="empty"><div class="big">📝</div><p>لسه مفيش امتحان على الدرس ده.<br><span class="small">تضيفه من لوحة التحكم.</span></p></div>`);
+    return;
+  }
+  const needLogin = !st;
+  paneMsg(`
+    <div class="row between" style="margin-bottom:18px">
+      <h3 style="margin:0">${esc(state.exam.title)}</h3>
+      <span class="chip">${state.questions.reduce((a, q) => a + (q.points || 1), 0)} درجة · النجاح ${state.exam.pass_percent}%</span>
+    </div>
+    ${needLogin ? `<div class="msg err">لازم تعمل حساب الأول عشان نحفظ نتيجتك. <a href="account.html" style="text-decoration:underline">سجّل من هنا</a></div>` : ''}
+    <div id="examQs">
+      ${state.questions.map((q, i) => {
+        const opts = Array.isArray(q.options) ? q.options : [];
+        return `<div class="q-card" data-q="${esc(q.id)}">
+          <div class="qnum">سؤال ${i + 1} · ${q.points || 1} درجة</div>
+          <div class="qtext">${esc(q.question)}</div>
+          ${q.image_url ? `<img class="q-img" src="${esc(q.image_url)}" alt="صورة السؤال">` : ''}
+          ${q.type === 'short'
+            ? `<input class="input ex-short" data-q="${esc(q.id)}" placeholder="إجابتك">`
+            : `<div class="opts">${opts.map((o) => `<div class="opt" data-q="${esc(q.id)}" data-v="${esc(o)}"><span class="mark"></span><span>${esc(o)}</span></div>`).join('')}</div>`}
+        </div>`;
+      }).join('')}
+    </div>
+    <button class="btn block" id="submitExam" ${needLogin ? 'disabled' : ''}>سلّم الامتحان</button>
+    <div id="examResult"></div>`);
+
+  $$('#examQs .opt').forEach((o) => o.onclick = () => {
+    $$(`#examQs .opt[data-q="${o.dataset.q}"]`).forEach((x) => x.classList.remove('sel'));
+    o.classList.add('sel');
+  });
+
+  const btn = $('#submitExam');
+  if (!btn) return;
+  btn.onclick = async () => {
+    const answers = {};
+    state.questions.forEach((q) => {
+      if (q.type === 'short') {
+        const inp = $(`#examQs .ex-short[data-q="${q.id}"]`);
+        answers[q.id] = inp ? inp.value : '';
+      } else {
+        const sel = $(`#examQs .opt.sel[data-q="${q.id}"]`);
+        answers[q.id] = sel ? sel.dataset.v : '';
+      }
+    });
+    const missing = state.questions.filter((q) => !answers[q.id]);
+    if (missing.length) { toast(`فاضل ${missing.length} سؤال`); return; }
+    btn.disabled = true;
+    try {
+      const r = await api.submitExam(st.token, state.exam.id, answers);
+      const pctScore = Math.round((r.score / r.total) * 100);
+      const pass = pctScore >= state.exam.pass_percent;
+      $('#examResult').innerHTML = `
+        <div class="result-hero">
+          <div class="score-ring" style="--p:${pctScore}"><b>${pctScore}%</b></div>
+          <h3>${pass ? 'ناجح 🎉' : 'محتاج تحاول تاني'}</h3>
+          <p class="muted">${r.score} من ${r.total} درجة</p>
+          <div class="row" style="justify-content:center">
+            ${pass ? '<span class="chip ok">الدرس اتحفظ كمكتمل ✓</span>' : '<button class="btn ghost" id="retry">حاول تاني</button>'}
+          </div>
+        </div>`;
+      const rt = $('#retry');
+      if (rt) rt.onclick = () => renderExam();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) {
+      toast('مشكلة في التسليم، جرب تاني');
+      btn.disabled = false;
+    }
+  };
+}
+</script>
+</body>
+</html>

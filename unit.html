@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المستوى</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+  <div class="container page-head">
+    <div class="crumbs" id="crumbs"><a href="index.html">الرئيسية</a></div>
+    <h1 id="title">…</h1>
+    <p class="lead" id="sub"></p>
+  </div>
+  <div class="container" style="padding-bottom:60px">
+    <div class="grid units" id="lessons"></div>
+  </div>
+</main>
+<footer id="ftr"></footer>
+
+<script type="module">
+import * as api from './assets/api.js';
+import { $, esc, boot, param, lessonHref, sectionHref, loadMyProgress, reveal } from './assets/app.js';
+
+const id = param('id');
+await boot({ active: '' });
+
+if (!id) { $('#title').textContent = 'المستوى غير موجود'; }
+else {
+  let u;
+  try { u = await api.getUnit(id); } catch (e) { u = null; }
+  if (!u) { $('#title').textContent = 'المستوى غير موجود'; }
+  else {
+    document.title = u.title;
+    $('#title').textContent = u.title;
+    $('#sub').textContent = u.subtitle || '';
+    let sec = null;
+    try { sec = await api.getSection(u.section_id); } catch (e) {}
+    if (sec) {
+      $('#crumbs').innerHTML = `<a href="index.html">الرئيسية</a> <span>/</span> <a href="${sectionHref(sec.id)}">${esc(sec.title)}</a> <span>/</span> <span>${esc(u.title)}</span>`;
+    }
+    if (u.content && u.content.trim()) {
+      const intro = document.createElement('div');
+      intro.className = 'panel reveal';
+      intro.style.marginBottom = '22px';
+      intro.innerHTML = `<div class="prose">${u.content}</div>`;
+      $('#lessons').before(intro);
+    }
+
+    const [lessons, progress] = await Promise.all([api.listLessons(u.id).catch(() => []), loadMyProgress()]);
+    const pub = lessons.filter((l) => l.published !== false);
+    if (!pub.length) {
+      $('#lessons').innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="big">📝</div>
+        <p>لسه مفيش دروس في المستوى ده.<br><span class="small">تقدر تضيفها من لوحة التحكم.</span></p></div>`;
+    } else {
+      $('#lessons').innerHTML = pub.map((l, i) => {
+        const pr = progress[l.id];
+        const state = pr && pr.completed ? '<span class="chip ok">خلصته ✓</span>' : pr && pr.exercises_done ? '<span class="chip warn">بدأت</span>' : '<span class="chip">جديد</span>';
+        return `<article class="card link reveal" data-id="${esc(l.id)}">
+          <div class="row between"><span class="chip blue">درس ${i + 1}</span>${state}</div>
+          <h3 style="margin-top:12px">${esc(l.title)}</h3>
+          <div class="desc">${l.content && l.content.trim() ? 'شرح + تمارين + امتحان' : 'لسه محتاج محتوى'}</div>
+          <div class="go">افتح الدرس <span>←</span></div>
+        </article>`;
+      }).join('');
+      document.querySelectorAll('.card.link').forEach((c) => c.addEventListener('click', () => { location.href = lessonHref(c.dataset.id); }));
+      reveal();
+    }
+  }
+}
+</script>
+</body>
+</html>
