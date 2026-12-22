@@ -1,4 +1,4 @@
-const CACHE = 'fr-shell-v3';
+const CACHE = 'fr-shell-v4';
 const SUPABASE = 'https://xwpsvnywywniivgjggnu.supabase.co';
 const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh3cHN2bnl3eXduaWl2Z2pnZ251Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MzU3NzUsImV4cCI6MjExMjUxMTc3NX0.ow89WjlPqBL4yCvGz--ZThH5CXEAlP67BEeRuhure48';
 const ICONS = SUPABASE + '/storage/v1/object/public/french-public/icons/';

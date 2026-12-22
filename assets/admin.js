@@ -7,7 +7,11 @@ const S = { tab: 'overview', settings: {}, sections: [], section: null, unit: nu
 /* ================= gate ================= */
 async function gate() {
   if (api.store.adminToken) {
-    try { await api.admin.check(); return true; } catch (e) { api.store.adminToken = ''; }
+    try {
+      const ok = await api.admin.check();
+      if (ok) return true;
+    } catch (e) { /* fall through to login */ }
+    api.store.adminToken = '';
   }
   return false;
 }

@@ -264,5 +264,5 @@ export const admin = {
   listProgress: () => A(t('progress') + '?select=student_id,lesson_id,completed,exam_score,exam_total,updated_at,lessons(title)'),
   listAttempts: () => A(t('exam_attempts') + '?select=id,student_id,exam_id,score,total,created_at,detail,lesson_title,exams(title)&order=created_at.desc&limit=1000'),
   countLessons: () => A(t('lessons') + '?select=id&published=eq.true'),
-  check: () => A(t('settings') + '?select=id&limit=1')
+  check: async () => { try { return (await rpc('admin_check', { p_token: store.adminToken })) === true; } catch (e) { return false; } }
 };
