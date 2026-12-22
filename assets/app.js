@@ -127,10 +127,25 @@ export function countUp(el, to, ms = 900) {
   requestAnimationFrame(step);
 }
 
+const SETTINGS_KEY = 'fr_settings_cache';
+
+export function cachedSettings() {
+  try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null') || null; } catch (e) { return null; }
+}
+
+function rememberSettings(s) {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
+}
+
 export async function boot(opts = {}) {
   motionLayer();
-  let settings = {};
-  try { settings = await api.getSettings(); } catch (e) { console.warn(e); }
+  const cached = cachedSettings();
+  if (cached) { applyTheme(cached); renderChrome(cached, opts.active || ''); }
+  let settings = cached || {};
+  try {
+    settings = await api.getSettings();
+    rememberSettings(settings);
+  } catch (e) { console.warn(e); }
   applyTheme(settings);
   renderChrome(settings, opts.active || '');
   reveal();
@@ -224,7 +239,15 @@ export function setupInstall() {
     }
     installHelp();
   });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded) return; reloaded = true; location.reload();
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then((reg) => { reg.update().catch(() => {}); })
+      .catch(() => {});
+  }
   show();
 }
 

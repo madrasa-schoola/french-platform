@@ -8,9 +8,7 @@
 <meta name="theme-color" content="#1d4ed8">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -57,7 +55,7 @@
           <p>كل مسار فيه تلات مستويات، وكل مستوى فيه دروس.</p>
         </div>
       </div>
-      <div class="grid tracks stagger" id="trackGrid"></div>
+      <div class="grid tracks stagger" id="trackGrid"><div class="card skeleton-card"></div><div class="card skeleton-card"></div><div class="card skeleton-card"></div></div>
     </div>
   </section>
 
@@ -66,7 +64,7 @@
       <div class="band reveal">
         <h2>منهج الكليبادو</h2>
         <p>قسم لوحده لأولى وتانية وتالتة ثانوي — كل صف مقسّم لوحدات، وكل وحدة شرح وتمارين وامتحان.</p>
-        <div class="grid tracks stagger" id="clubGrid"></div>
+        <div class="grid tracks stagger" id="clubGrid"><div class="card skeleton-card"></div><div class="card skeleton-card"></div><div class="card skeleton-card"></div></div>
       </div>
     </div>
   </section>
@@ -97,18 +95,24 @@
 
 <script type="module">
 import * as api from './assets/api.js';
-import { $, esc, boot, setupInstall, reveal, sectionHref, lessonHref, countUp } from './assets/app.js';
+import { $, esc, boot, setupInstall, reveal, sectionHref, lessonHref, countUp, cachedSettings } from './assets/app.js';
 
-const settings = await boot({ active: 'home' });
-
-// الاسم والشعار
-if (settings.site_name) {
-  const parts = settings.site_name.trim().split(' ');
-  const first = parts.shift() || '';
-  $('#siteTitle').innerHTML = `${esc(first)} <span class="grad">${esc(parts.join(' '))}</span>`;
-  document.title = settings.site_name;
+function paintHero(s) {
+  if (!s) return;
+  if (s.site_name) {
+    const parts = s.site_name.trim().split(' ');
+    const first = parts.shift() || '';
+    $('#siteTitle').innerHTML = `${esc(first)} <span class="grad">${esc(parts.join(' '))}</span>`;
+    document.title = s.site_name;
+  }
+  if (s.slogan) $('#slogan').textContent = s.slogan;
+  if (s.cover_image) $('#coverFrame').innerHTML = `<img src="${esc(s.cover_image)}" alt="" width="760" height="900">`;
 }
-if (settings.slogan) $('#slogan').textContent = settings.slogan;
+
+paintHero(cachedSettings());
+const sectionsPromise = api.listSections().catch(() => []);   // نبدأ طلب المحتوى فورًا بالتوازي مع الإعدادات
+const settings = await boot({ active: 'home' });
+paintHero(settings);
 
 // نبذة عن المنصة
 if (settings.about && settings.about.trim()) {
@@ -124,7 +128,7 @@ if (settings.cover_image) {
 
 // الأقسام
 let sections = [];
-try { sections = await api.listSections(); } catch (e) { console.warn(e); }
+try { sections = await sectionsPromise; } catch (e) { console.warn(e); }
 const tracks = sections.filter((s) => s.kind === 'track' && s.published !== false);
 const clubs = sections.filter((s) => s.kind === 'curriculum' && s.published !== false);
 

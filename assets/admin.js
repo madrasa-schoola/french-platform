@@ -164,10 +164,11 @@ async function renderSettings(v) {
     </div>`;
 
   let cover = s.cover_image || '', logo = s.logo_image || '';
-  $('#coverFile').onchange = async (e) => { if (e.target.files[0]) { cover = await fileToDataUrl(e.target.files[0], 1000, .85); $('#coverPrev').outerHTML = `<img class="thumb" id="coverPrev" src="${cover}">`; } };
-  $('#logoFile').onchange = async (e) => { if (e.target.files[0]) { logo = await fileToDataUrl(e.target.files[0], 400, .9); $('#logoPrev').outerHTML = `<img class="thumb" id="logoPrev" src="${logo}" style="max-height:120px;object-fit:contain">`; } };
-  $('#coverClear').onclick = () => { cover = ''; $('#coverPrev').outerHTML = `<div class="thumb" id="coverPrev" style="background:#eef2f7;display:grid;place-items:center;height:180px;color:#94a3b8">مفيش صورة</div>`; };
-  $('#logoClear').onclick = () => { logo = ''; $('#logoPrev').outerHTML = `<div class="thumb" id="logoPrev" style="background:#eef2f7;display:grid;place-items:center;height:120px;color:#94a3b8">مفيش لوجو</div>`; };
+  let coverTouched = false, logoTouched = false;
+  $('#coverFile').onchange = async (e) => { if (e.target.files[0]) { cover = await fileToDataUrl(e.target.files[0], 1000, .85); coverTouched = true; $('#coverPrev').outerHTML = `<img class="thumb" id="coverPrev" src="${cover}">`; } };
+  $('#logoFile').onchange = async (e) => { if (e.target.files[0]) { logo = await fileToDataUrl(e.target.files[0], 400, .9); logoTouched = true; $('#logoPrev').outerHTML = `<img class="thumb" id="logoPrev" src="${logo}" style="max-height:120px;object-fit:contain">`; } };
+  $('#coverClear').onclick = () => { cover = ''; coverTouched = true; $('#coverPrev').outerHTML = `<div class="thumb" id="coverPrev" style="background:#eef2f7;display:grid;place-items:center;height:180px;color:#94a3b8">مفيش صورة</div>`; };
+  $('#logoClear').onclick = () => { logo = ''; logoTouched = true; $('#logoPrev').outerHTML = `<div class="thumb" id="logoPrev" style="background:#eef2f7;display:grid;place-items:center;height:120px;color:#94a3b8">مفيش لوجو</div>`; };
 
   $('#save').onclick = async () => {
     $('#save').disabled = true;
@@ -179,10 +180,10 @@ async function renderSettings(v) {
       footer_text: $('#footer_text').value.trim(),
       color_primary: $('#color_primary').value,
       color_accent: $('#color_accent').value,
-      cover_image: cover || null,
-      logo_image: logo || null,
       updated_at: new Date().toISOString()
     };
+    if (coverTouched) patch.cover_image = cover || null;
+    if (logoTouched) patch.logo_image = logo || null;
     try { await api.admin.updateSettings(patch); S.settings = Object.assign({}, S.settings, patch); toast('اتحفظ ✓', 'ok'); }
     catch (e) { toast('مشكلة في الحفظ', 'err'); }
     $('#save').disabled = false;
