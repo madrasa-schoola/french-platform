@@ -86,6 +86,7 @@ export function renderChrome(settings, active = '') {
         <div>${esc(settings.footer_text || settings.site_name || '')}</div>
         <div class="footer-links">
           ${wa ? `<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">تواصل معنا</a>` : ''}
+          <button class="btn soft sm install-btn" type="button">📲 نزّل التطبيق</button>
           <a href="account.html">حسابي</a>
           <a href="admin.html">لوحة التحكم</a>
         </div>
@@ -205,18 +206,55 @@ export function fileToDataUrl(file, max = 1200, quality = 0.82) {
 // PWA
 export function setupInstall() {
   let deferred = null;
-  const btns = $$('.install-btn');
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault(); deferred = e;
-    btns.forEach((b) => b.classList.add('show'));
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const btns = () => $$('.install-btn');
+  const hide = () => btns().forEach((b) => b.classList.remove('show'));
+  const show = () => { if (!isStandalone()) btns().forEach((b) => b.classList.add('show')); };
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; show(); });
+  window.addEventListener('appinstalled', hide);
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('.install-btn');
+    if (!b) return;
+    if (deferred) {
+      deferred.prompt();
+      try { await deferred.userChoice; } catch (err) {}
+      deferred = null;
+      hide();
+      return;
+    }
+    installHelp();
   });
-  btns.forEach((b) => b.addEventListener('click', async () => {
-    if (!deferred) { toast('افتح الموقع من Chrome واختار «إضافة إلى الشاشة الرئيسية»'); return; }
-    deferred.prompt();
-    await deferred.userChoice;
-    deferred = null;
-    btns.forEach((x) => x.classList.remove('show'));
-  }));
-  window.addEventListener('appinstalled', () => btns.forEach((x) => x.classList.remove('show')));
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  show();
+}
+
+function installHelp() {
+  const ua = navigator.userAgent || '';
+  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const inApp = /(FBAN|FBAV|Instagram|Line|WhatsApp|Twitter|Snapchat)/i.test(ua);
+  const steps = ios
+    ? ['افتح الموقع في سفاري (Safari)', 'اضغط زر المشاركة، المربع اللي فيه سهم طالع', 'اختار «إضافة إلى الشاشة الرئيسية»', 'اضغط «إضافة»']
+    : android
+      ? ['افتح الموقع في Chrome', 'اضغط التلات نقط اللي فوق على اليمين', 'اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»', 'اضغط «تثبيت»']
+      : ['افتح الموقع في Chrome على الموبايل', 'من قائمة المتصفح اختار «تثبيت التطبيق»'];
+  const note = inApp
+    ? 'انت فاتح الموقع من جوه تطبيق تاني (واتساب أو انستجرام مثلاً). لازم تفتحه في المتصفح الأول: اضغط ⋯ فوق واختار «فتح في المتصفح».'
+    : 'لو مفيش زرار تثبيت ظاهر في المتصفح، اتبع الخطوات دي:';
+  const old = document.getElementById('installHelp');
+  if (old) old.remove();
+  const box = document.createElement('div');
+  box.id = 'installHelp';
+  box.innerHTML = `
+    <div class="ih-back"></div>
+    <div class="ih-card" role="dialog" aria-modal="true">
+      <h3 style="margin:0 0 8px">تثبيت التطبيق على الموبايل</h3>
+      <p class="small muted" style="margin:0 0 14px">${esc(note)}</p>
+      <ol class="ih-steps">${steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
+      <button class="btn block" type="button" id="ihClose">تمام</button>
+    </div>`;
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.querySelector('.ih-back').onclick = close;
+  box.querySelector('#ihClose').onclick = close;
 }

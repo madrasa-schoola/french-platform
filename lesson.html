@@ -33,7 +33,7 @@
 
 <script type="module">
 import * as api from './assets/api.js';
-import { $, $$, esc, boot, param, toast, lessonHref, unitHref, loadMyProgress, requireStudent, signMediaIn } from './assets/app.js';
+import { $, $$, esc, boot, param, toast, lessonHref, unitHref, loadMyProgress, requireStudent, signMediaIn, setupInstall } from './assets/app.js';
 
 function ytId(url) {
   if (!url) return '';
@@ -276,6 +276,7 @@ function renderExam() {
     }
   };
 }
+setupInstall();
 </script>
 </body>
 </html>

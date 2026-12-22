@@ -17,7 +17,7 @@
 
 <script type="module">
 import * as api from './assets/api.js';
-import { $, esc, boot, toast, lessonHref, param, reveal, pct } from './assets/app.js';
+import { $, esc, boot, toast, lessonHref, param, reveal, pct, setupInstall } from './assets/app.js';
 
 await boot({ active: 'account' });
 const main = $('#main');
@@ -128,6 +128,7 @@ async function dashboard() {
 
 if (api.store.student) dashboard(); else authScreen();
 reveal();
+setupInstall();
 </script>
 </body>
 </html>

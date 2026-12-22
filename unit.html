@@ -26,7 +26,7 @@
 
 <script type="module">
 import * as api from './assets/api.js';
-import { $, esc, boot, param, lessonHref, sectionHref, loadMyProgress, reveal } from './assets/app.js';
+import { $, esc, boot, param, lessonHref, sectionHref, loadMyProgress, reveal, setupInstall } from './assets/app.js';
 
 const id = param('id');
 await boot({ active: '' });
@@ -71,6 +71,7 @@ else {
       }).join('');
       document.querySelectorAll('.card.link').forEach((c) => c.addEventListener('click', () => { location.href = lessonHref(c.dataset.id); }));
       reveal();
+setupInstall();
     }
   }
 }
